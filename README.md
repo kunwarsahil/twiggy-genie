@@ -148,14 +148,14 @@ Configure a remote MCP server pointing at `https://twiggy-genie-yk21.onrender.co
 
 ## Run Tests
 
-From the repo root:
+From the repo root (17 tests total):
 
 ```powershell
 python -m pytest twiggy/tests -v
 ```
 
 - `twiggy/tests/test_core.py` (8 tests): allergen, diet, closed restaurant, confirmation ID, single-use confirmation, `> ₹2,000` high-value gate, signup/login, and search filter / description-stripping checks using isolated temporary SQLite databases.
-- `twiggy/tests/test_agent.py` (8 tests): agent guardrails (`place_order` without preview, without `yes`, `> ₹2,000` without second confirm or without mentioning the exact amount), `core.Refused` passthrough, 8-step loop cap, Gemini `extra_content` thought-signature preservation, and error handling without secret leakage using a fake streaming client.
+- `twiggy/tests/test_agent.py` (9 tests): agent guardrails (`place_order` without preview, without `yes`, `> ₹2,000` without second confirm or without mentioning the exact amount), `core.Refused` passthrough, 8-step loop cap, step-limit cart summary after `preview_order`, Gemini `extra_content` thought-signature preservation, and error handling without secret leakage using a fake streaming client.
 
 ## Evals
 

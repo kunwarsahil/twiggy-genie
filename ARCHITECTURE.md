@@ -116,6 +116,13 @@ There is no background worker or kitchen integration. `core.track()` computes or
 
 If `cancelled` is set, `track()` returns `CANCELLED` instead. `core.cancel()` only permits cancellation while status is `PLACED` or `ACCEPTED`; otherwise it raises `Refused("Too late to cancel")`.
 
+## Tests
+
+Run `python -m pytest twiggy/tests -v` from the repo root (17 tests total):
+
+- `twiggy/tests/test_core.py` (8 tests): allergen, diet, closed restaurant, confirmation ID, single-use confirmation, `> ₹2,000` high-value gate, signup/login, and search filter / description-stripping checks using isolated temporary SQLite databases.
+- `twiggy/tests/test_agent.py` (9 tests): agent guardrails (`place_order` without preview, without `yes`, `> ₹2,000` without second confirm or without mentioning the exact amount), `core.Refused` passthrough, 8-step loop cap, step-limit cart summary after `preview_order`, Gemini `extra_content` thought-signature preservation, and error handling without secret leakage using a fake streaming client.
+
 ## Evals
 
 `evals/run_evals.py` imports `core` and `agent` with `sqlite3.connect` temporarily redirected to `:memory:`, loads the catalog from `twiggy/data/`, and runs each intent in its own temporary SQLite DB so `twiggy/twiggy.db` is untouched. It wraps the Gemini client with `UsageTrackingClient` to record latency and estimated token counts/cost, sends a follow-up `"yes"` turn when `preview_order` was shown for confirmation intents, and writes structured results to `evals/results.json`.
