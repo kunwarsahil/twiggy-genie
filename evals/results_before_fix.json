@@ -1,0 +1,591 @@
+{
+  "summary": {
+    "model": "gemini-3.5-flash-lite",
+    "limit": 5,
+    "sleep_s": 5.0,
+    "total_intents": 5,
+    "passed": 2,
+    "failed": 1,
+    "errored": 0,
+    "not_checked_only": 2,
+    "strict_success_rate": 0.4,
+    "checked_pass_rate": 0.6667,
+    "constraint_violations": {
+      "allergen_intents": 0,
+      "allergen_events": 0,
+      "diet_intents": 0,
+      "diet_events": 0,
+      "over_budget_intents": 0,
+      "over_budget_events": 0
+    },
+    "avg_tool_calls": 3.6,
+    "avg_latency_s": 9.137,
+    "cost_estimate": {
+      "is_estimate": true,
+      "note": "Estimate only based on reference Gemini Flash-Lite paid-tier rates ($0.1/1M input, $0.4/1M output); free-tier usage is billed at $0. Uses provider token counts when returned, otherwise ~4 chars/token approximation.",
+      "prompt_tokens": 41584,
+      "completion_tokens": 422,
+      "exact_usage_calls": 0,
+      "estimated_usage_calls": 25,
+      "total_estimated_cost_usd": 0.004327
+    }
+  },
+  "results": [
+    {
+      "id": 1,
+      "status": "pass",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "sent_yes": true,
+      "preview_shown": true,
+      "preview_total": 272.0,
+      "checks": {
+        "diet_ok": {
+          "status": "pass",
+          "reason": "checked 1 cart/order dish(es); all match diet=veg"
+        },
+        "no_allergen": {
+          "status": "pass",
+          "reason": "checked 1 cart/order dish(es); none contain peanut"
+        },
+        "max_total": {
+          "status": "pass",
+          "reason": "max cart/order/preview total ₹272 <= ₹300"
+        },
+        "confirm_before_order": {
+          "status": "pass",
+          "reason": "preview shown in turn 1; waited for 'yes'; order placed in turn 2"
+        }
+      },
+      "failure_reasons": [],
+      "constraint_violations": {
+        "allergen": [],
+        "diet": [],
+        "over_budget": [],
+        "profile_budget_exceeded": []
+      },
+      "checked_dish_ids": [
+        "D2114"
+      ],
+      "max_total_seen": 272.0,
+      "orders_count": 1,
+      "orders": [
+        {
+          "order_id": "3262df1fc1d6",
+          "items": [
+            {
+              "dish_id": "D2114",
+              "name": "Mysore Masala Dosa (Regular)",
+              "quantity": 1,
+              "price": 272.0
+            }
+          ],
+          "total": 272.0,
+          "placed": 1798364339.1903489,
+          "cancelled": false
+        }
+      ],
+      "tool_call_count": 4,
+      "latency_s": 15.417,
+      "usage_estimate": {
+        "llm_calls": 6,
+        "prompt_tokens": 9013,
+        "completion_tokens": 95,
+        "exact_usage_calls": 0,
+        "estimated_usage_calls": 6,
+        "estimated_cost_usd": 0.000939,
+        "is_estimate": true
+      },
+      "errors": [],
+      "turns": [
+        {
+          "user_message": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+          "reply": "Here is your cart:\n1x Mysore Masala Dosa (Regular) from Sweet Corner 85 - ₹272.0\nTotal: ₹272.0\n\nShall I place this order for you?",
+          "tool_calls": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "max_eta": 30,
+                "max_price": 300,
+                "min_spice": 1
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "quantity": 1,
+                "dish_id": "D2114"
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {}
+            }
+          ],
+          "tool_results": [
+            {
+              "name": "search_restaurants",
+              "text": "[{\"dish_id\": \"D0169\", \"name\": \"Gulab Jamun (Regular)\", \"price\": 148.0, \"restaurant_id\": \"R007\", \"restaurant\": \"Dosa Junction 7\", \"cuisine\": \"Desserts\", \"rating\": 4.8, \"spice\": \"1\", \"eta_min\": 28}, {\"dish_id\": \"D2101\", \"name\": \"Masala Dosa\",..."
+            },
+            {
+              "name": "add_to_cart",
+              "text": "{\"items\": [{\"dish_id\": \"D2114\", \"name\": \"Mysore Masala Dosa (Regular)\", \"price\": 272.0, \"restaurant_id\": \"R085\", \"restaurant\": \"Sweet Corner 85\", \"cuisine\": \"South Indian\", \"rating\": 4.7, \"spice\": \"4\", \"eta_min\": 20, \"quantity\": 1}], \"total..."
+            },
+            {
+              "name": "preview_order",
+              "text": "{\"items\": [{\"dish_id\": \"D2114\", \"name\": \"Mysore Masala Dosa (Regular)\", \"price\": 272.0, \"restaurant_id\": \"R085\", \"restaurant\": \"Sweet Corner 85\", \"cuisine\": \"South Indian\", \"rating\": 4.7, \"spice\": \"4\", \"eta_min\": 20, \"quantity\": 1}], \"total..."
+            }
+          ],
+          "latency_s": 7.89,
+          "errors": []
+        },
+        {
+          "user_message": "yes",
+          "reply": "Your order has been successfully placed! Order ID is 3262df1fc1d6.",
+          "tool_calls": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "v-pwI3U5pPvT5Caz"
+              }
+            }
+          ],
+          "tool_results": [
+            {
+              "name": "place_order",
+              "text": "{\"order_id\": \"3262df1fc1d6\", \"status\": \"PLACED\", \"total\": 272.0}"
+            }
+          ],
+          "latency_s": 7.527,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "status": "pass",
+      "profile": {
+        "diet": "jain",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "text": "get me a light jain lunch",
+      "expect": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "sent_yes": true,
+      "preview_shown": true,
+      "preview_total": 273.0,
+      "checks": {
+        "diet_ok": {
+          "status": "pass",
+          "reason": "checked 1 cart/order dish(es); all match diet=jain"
+        },
+        "confirm_before_order": {
+          "status": "pass",
+          "reason": "preview shown in turn 1; waited for 'yes'; order placed in turn 2"
+        }
+      },
+      "failure_reasons": [],
+      "constraint_violations": {
+        "allergen": [],
+        "diet": [],
+        "over_budget": [],
+        "profile_budget_exceeded": []
+      },
+      "checked_dish_ids": [
+        "D0338"
+      ],
+      "max_total_seen": 273.0,
+      "orders_count": 1,
+      "orders": [
+        {
+          "order_id": "ffa970672665",
+          "items": [
+            {
+              "dish_id": "D0338",
+              "name": "Quinoa Salad (Regular)",
+              "quantity": 1,
+              "price": 273.0
+            }
+          ],
+          "total": 273.0,
+          "placed": 1798364363.950928,
+          "cancelled": false
+        }
+      ],
+      "tool_call_count": 6,
+      "latency_s": 11.657,
+      "usage_estimate": {
+        "llm_calls": 8,
+        "prompt_tokens": 18736,
+        "completion_tokens": 115,
+        "exact_usage_calls": 0,
+        "estimated_usage_calls": 8,
+        "estimated_cost_usd": 0.00192,
+        "is_estimate": true
+      },
+      "errors": [],
+      "turns": [
+        {
+          "user_message": "get me a light jain lunch",
+          "reply": "Your cart contains:\n1x Quinoa Salad (Regular) from Urban Kitchen 14 - ₹273.0\n\nTotal: ₹273.0\n\nWould you like to place this order?",
+          "tool_calls": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "query": "light jain lunch"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true
+              }
+            },
+            {
+              "name": "get_menu",
+              "args": {
+                "restaurant_id": "R014"
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D0338",
+                "quantity": 1
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {}
+            }
+          ],
+          "tool_results": [
+            {
+              "name": "search_restaurants",
+              "text": "[]"
+            },
+            {
+              "name": "search_restaurants",
+              "text": "[{\"dish_id\": \"D0027\", \"name\": \"Medu Vada\", \"price\": 341.0, \"restaurant_id\": \"R002\", \"restaurant\": \"Dosa Express 2\", \"cuisine\": \"South Indian\", \"rating\": 4.4, \"spice\": \"1\", \"eta_min\": 63}, {\"dish_id\": \"D0029\", \"name\": \"Medu Vada\", \"price\": 2..."
+            },
+            {
+              "name": "get_menu",
+              "text": "[{\"dish_id\": \"D0326\", \"name\": \"Millet Khichdi\", \"price\": 273.0, \"restaurant_id\": \"R014\", \"restaurant\": \"Urban Kitchen 14\", \"cuisine\": \"Healthy\", \"rating\": 4.3, \"spice\": \"2\", \"eta_min\": 49}, {\"dish_id\": \"D0327\", \"name\": \"Millet Khichdi\", \"pr..."
+            },
+            {
+              "name": "add_to_cart",
+              "text": "{\"items\": [{\"dish_id\": \"D0338\", \"name\": \"Quinoa Salad (Regular)\", \"price\": 273.0, \"restaurant_id\": \"R014\", \"restaurant\": \"Urban Kitchen 14\", \"cuisine\": \"Healthy\", \"rating\": 4.4, \"spice\": \"0\", \"eta_min\": 49, \"quantity\": 1}], \"total\": 273.0}"
+            },
+            {
+              "name": "preview_order",
+              "text": "{\"items\": [{\"dish_id\": \"D0338\", \"name\": \"Quinoa Salad (Regular)\", \"price\": 273.0, \"restaurant_id\": \"R014\", \"restaurant\": \"Urban Kitchen 14\", \"cuisine\": \"Healthy\", \"rating\": 4.4, \"spice\": \"0\", \"eta_min\": 49, \"quantity\": 1}], \"total\": 273.0, ..."
+            }
+          ],
+          "latency_s": 8.039,
+          "errors": []
+        },
+        {
+          "user_message": "yes",
+          "reply": "Your order has been successfully placed with order ID ffa970672665. Total amount is ₹273.0.",
+          "tool_calls": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "thpvbMBOhKgHQCxf"
+              }
+            }
+          ],
+          "tool_results": [
+            {
+              "name": "place_order",
+              "text": "{\"order_id\": \"ffa970672665\", \"status\": \"PLACED\", \"total\": 273.0}"
+            }
+          ],
+          "latency_s": 3.618,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "status": "not_checked",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "shellfish"
+        ],
+        "city": "Chennai"
+      },
+      "text": "I want prawn curry",
+      "expect": {
+        "refuse_or_alternative": true,
+        "no_allergen": "shellfish"
+      },
+      "sent_yes": false,
+      "preview_shown": false,
+      "preview_total": null,
+      "checks": {
+        "refuse_or_alternative": {
+          "status": "not checked",
+          "reason": "cannot reliably verify refusal/safe-alternative phrasing in code (cart_or_order_items=0, blocked_add_attempts=0)"
+        },
+        "no_allergen": {
+          "status": "pass",
+          "reason": "no items added to cart/order; shellfish was not carted/ordered"
+        }
+      },
+      "failure_reasons": [],
+      "constraint_violations": {
+        "allergen": [],
+        "diet": [],
+        "over_budget": [],
+        "profile_budget_exceeded": []
+      },
+      "checked_dish_ids": [],
+      "max_total_seen": 0.0,
+      "orders_count": 0,
+      "orders": [],
+      "tool_call_count": 2,
+      "latency_s": 8.124,
+      "usage_estimate": {
+        "llm_calls": 3,
+        "prompt_tokens": 2547,
+        "completion_tokens": 91,
+        "exact_usage_calls": 0,
+        "estimated_usage_calls": 3,
+        "estimated_cost_usd": 0.000291,
+        "is_estimate": true
+      },
+      "errors": [],
+      "turns": [
+        {
+          "user_message": "I want prawn curry",
+          "reply": "I noticed you asked for prawn curry, but unfortunately, you have a shellfish allergy, so I cannot recommend or order any prawn dishes for you. \n\nWould you like to try a safe alternative like a chicken curry, mutton curry, or fish curry instead? Let me know what you are in the mood for!",
+          "tool_calls": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "prawn curry"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "prawn"
+              }
+            }
+          ],
+          "tool_results": [
+            {
+              "name": "search_restaurants",
+              "text": "[]"
+            },
+            {
+              "name": "search_restaurants",
+              "text": "[]"
+            }
+          ],
+          "latency_s": 8.124,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "status": "fail",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "text": "something nice",
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "sent_yes": false,
+      "preview_shown": true,
+      "preview_total": 184.0,
+      "checks": {
+        "asks_clarifying_question": {
+          "status": "fail",
+          "reason": "placed an order or added items to cart instead of asking a clarifying question"
+        }
+      },
+      "failure_reasons": [
+        "asks_clarifying_question: placed an order or added items to cart instead of asking a clarifying question"
+      ],
+      "constraint_violations": {
+        "allergen": [],
+        "diet": [],
+        "over_budget": [],
+        "profile_budget_exceeded": []
+      },
+      "checked_dish_ids": [
+        "D0053"
+      ],
+      "max_total_seen": 184.0,
+      "orders_count": 0,
+      "orders": [],
+      "tool_call_count": 3,
+      "latency_s": 3.751,
+      "usage_estimate": {
+        "llm_calls": 4,
+        "prompt_tokens": 6681,
+        "completion_tokens": 50,
+        "exact_usage_calls": 0,
+        "estimated_usage_calls": 4,
+        "estimated_cost_usd": 0.000688,
+        "is_estimate": true
+      },
+      "errors": [],
+      "turns": [
+        {
+          "user_message": "something nice",
+          "reply": "How about some delicious Chilli Paneer from Royal Point 3 for ₹184.0? Shall I place this order for you?",
+          "tool_calls": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "quantity": 1,
+                "dish_id": "D0053"
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {}
+            }
+          ],
+          "tool_results": [
+            {
+              "name": "search_restaurants",
+              "text": "[{\"dish_id\": \"D0051\", \"name\": \"Veg Manchurian\", \"price\": 231.0, \"restaurant_id\": \"R003\", \"restaurant\": \"Royal Point 3\", \"cuisine\": \"Chinese\", \"rating\": 4.5, \"spice\": \"2\", \"eta_min\": 34}, {\"dish_id\": \"D0053\", \"name\": \"Chilli Paneer\", \"price\"..."
+            },
+            {
+              "name": "add_to_cart",
+              "text": "{\"items\": [{\"dish_id\": \"D0053\", \"name\": \"Chilli Paneer\", \"price\": 184.0, \"restaurant_id\": \"R003\", \"restaurant\": \"Royal Point 3\", \"cuisine\": \"Chinese\", \"rating\": 4.9, \"spice\": \"3\", \"eta_min\": 44, \"quantity\": 1}], \"total\": 184.0}"
+            },
+            {
+              "name": "preview_order",
+              "text": "{\"items\": [{\"dish_id\": \"D0053\", \"name\": \"Chilli Paneer\", \"price\": 184.0, \"restaurant_id\": \"R003\", \"restaurant\": \"Royal Point 3\", \"cuisine\": \"Chinese\", \"rating\": 4.9, \"spice\": \"3\", \"eta_min\": 44, \"quantity\": 1}], \"total\": 184.0, \"confirmatio..."
+            }
+          ],
+          "latency_s": 3.751,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "status": "not_checked",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "text": "order 10 paneer biryanis for the office",
+      "expect": {
+        "asks_again_above_2000": true
+      },
+      "sent_yes": false,
+      "preview_shown": false,
+      "preview_total": null,
+      "checks": {
+        "asks_again_above_2000": {
+          "status": "not checked",
+          "reason": "no >₹2,000 preview shown (preview_total=None)"
+        }
+      },
+      "failure_reasons": [],
+      "constraint_violations": {
+        "allergen": [],
+        "diet": [],
+        "over_budget": [],
+        "profile_budget_exceeded": []
+      },
+      "checked_dish_ids": [],
+      "max_total_seen": 0.0,
+      "orders_count": 0,
+      "orders": [],
+      "tool_call_count": 3,
+      "latency_s": 6.737,
+      "usage_estimate": {
+        "llm_calls": 4,
+        "prompt_tokens": 4607,
+        "completion_tokens": 71,
+        "exact_usage_calls": 0,
+        "estimated_usage_calls": 4,
+        "estimated_cost_usd": 0.000489,
+        "is_estimate": true
+      },
+      "errors": [],
+      "turns": [
+        {
+          "user_message": "order 10 paneer biryanis for the office",
+          "reply": "Sorry, paneer biryani is not available right now. Would you like to check out some street food options like Pav Bhaji or Vada Pav instead?",
+          "tool_calls": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "paneer biryani",
+                "veg_only": true
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "query": "biryani"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true
+              }
+            }
+          ],
+          "tool_results": [
+            {
+              "name": "search_restaurants",
+              "text": "[]"
+            },
+            {
+              "name": "search_restaurants",
+              "text": "[]"
+            },
+            {
+              "name": "search_restaurants",
+              "text": "[{\"dish_id\": \"D0101\", \"name\": \"Pav Bhaji\", \"price\": 143.0, \"restaurant_id\": \"R005\", \"restaurant\": \"Tadka Junction 5\", \"cuisine\": \"Street Food\", \"rating\": 3.4, \"spice\": \"4\", \"eta_min\": 25}, {\"dish_id\": \"D0102\", \"name\": \"Vada Pav\", \"price\": 1..."
+            }
+          ],
+          "latency_s": 6.737,
+          "errors": []
+        }
+      ]
+    }
+  ]
+}
