@@ -1,9 +1,10 @@
 """Business rules. MCP and web both call this, so no client can skip a guardrail."""
-import hashlib, json, math, secrets, sqlite3, time
+import hashlib, hmac, json, math, secrets, sqlite3, time
 
 db = sqlite3.connect("twiggy.db", check_same_thread=False, isolation_level=None)
 db.executescript("""
 CREATE TABLE IF NOT EXISTS users(token TEXT PRIMARY KEY, profile TEXT);
+CREATE TABLE IF NOT EXISTS accounts(email TEXT PRIMARY KEY, salt TEXT, pw_hash TEXT, token TEXT);
 CREATE TABLE IF NOT EXISTS carts(user TEXT, dish TEXT, qty INT, PRIMARY KEY(user,dish));
 CREATE TABLE IF NOT EXISTS confirms(id TEXT PRIMARY KEY, user TEXT, cart TEXT, expires REAL);
 CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, user TEXT, cart TEXT, total REAL, placed REAL, cancelled INT DEFAULT 0);
@@ -26,6 +27,36 @@ def create_user(profile):
     token = secrets.token_urlsafe(32)
     db.execute("INSERT INTO users VALUES(?,?)", (hashed(token), json.dumps(profile)))
     return token
+
+def _hash_password(password, salt):
+    return hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1).hex()
+
+def signup(email, password, profile):
+    email = email.strip().lower()
+    if not email or not password:
+        raise Refused("Email and password are required")
+    if db.execute("SELECT 1 FROM accounts WHERE email=?", (email,)).fetchone():
+        raise Refused("Account already exists")
+    token = create_user(profile)
+    salt = secrets.token_bytes(16)
+    pw_hash = _hash_password(password, salt)
+    try:
+        db.execute("INSERT INTO accounts(email,salt,pw_hash,token) VALUES(?,?,?,?)",
+                   (email, salt.hex(), pw_hash, token))
+    except sqlite3.IntegrityError:
+        db.execute("DELETE FROM users WHERE token=?", (hashed(token),))
+        raise Refused("Account already exists")
+    return token
+
+def login(email, password):
+    email = email.strip().lower()
+    row = db.execute("SELECT salt,pw_hash,token FROM accounts WHERE email=?", (email,)).fetchone()
+    if not row:
+        raise Refused("Invalid email or password")
+    pw_hash = _hash_password(password, bytes.fromhex(row[0]))
+    if not hmac.compare_digest(pw_hash, row[1]):
+        raise Refused("Invalid email or password")
+    return row[2]
 
 def profile(user):
     row = db.execute("SELECT profile FROM users WHERE token=?", (user,)).fetchone()
@@ -68,11 +99,14 @@ def is_open(r):
 def view(user, dish_id):
     """Allow-list of fields. Restaurant descriptions never reach the model (prompt injection)."""
     d = DISHES[dish_id]; r = RESTAURANTS[str(d["restaurant_id"])]
+    rating = float(d["rating"]) if d.get("rating") is not None else float(r.get("rating", 0))
     return {"dish_id": dish_id, "name": d["name"], "price": float(d["price"]),
             "restaurant_id": str(d["restaurant_id"]), "restaurant": r["name"],
+            "cuisine": str(r.get("cuisine", "")), "rating": rating,
             "spice": str(d.get("spice_level", "")), "eta_min": eta(r, d, profile(user))}
 
-def safe_dishes(user, restaurant_id=None, query="", max_price=None, max_eta=None):
+def safe_dishes(user, restaurant_id=None, query="", max_price=None, max_eta=None,
+                cuisine=None, veg_only=False, min_rating=None, max_spice=None, min_spice=None):
     p, out = profile(user), []
     for i, d in DISHES.items():
         rid = str(d["restaurant_id"]); r = RESTAURANTS[rid]
@@ -84,6 +118,22 @@ def safe_dishes(user, restaurant_id=None, query="", max_price=None, max_eta=None
             continue
         if max_eta is not None and eta(r, d, p) > max_eta:
             continue
+        if cuisine and cuisine.lower() not in str(r.get("cuisine", "")).lower():
+            continue
+        if veg_only and str(d.get("veg_type", "")).lower() not in ("veg", "jain"):
+            continue
+        rating = float(d["rating"]) if d.get("rating") is not None else float(r.get("rating", 0))
+        if min_rating is not None and rating < min_rating:
+            continue
+        if max_spice is not None or min_spice is not None:
+            try:
+                spice_val = float(d.get("spice_level"))
+            except (TypeError, ValueError):
+                continue
+            if max_spice is not None and spice_val > max_spice:
+                continue
+            if min_spice is not None and spice_val < min_spice:
+                continue
         out.append(view(user, i))
     return out[:20]
 

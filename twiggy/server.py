@@ -1,7 +1,7 @@
 """pip install "mcp>=1.10,<2" fastapi uvicorn ; uvicorn server:app --port 8000"""
 import contextlib
 from typing import Literal
-from fastapi import FastAPI
+from fastapi import FastAPI, Header, HTTPException
 from mcp.server.fastmcp import Context, FastMCP
 from pydantic import BaseModel, Field
 import core
@@ -12,6 +12,8 @@ class Dish(BaseModel):
     price: float
     restaurant_id: str
     restaurant: str
+    cuisine: str
+    rating: float
     spice: str
     eta_min: int
 
@@ -41,9 +43,13 @@ def user(ctx: Context) -> str:
 
 @mcp.tool()
 def search_restaurants(ctx: Context, query: str = "", max_price: float | None = None,
-                       max_eta: int | None = None) -> list[Dish]:
+                       max_eta: int | None = None, cuisine: str | None = None,
+                       veg_only: bool = False, min_rating: float | None = None,
+                       max_spice: int | None = None, min_spice: int | None = None) -> list[Dish]:
     """Find safe dishes from open restaurants in the user's city (diet and allergens applied)."""
-    return core.safe_dishes(user(ctx), query=query, max_price=max_price, max_eta=max_eta)
+    return core.safe_dishes(user(ctx), query=query, max_price=max_price, max_eta=max_eta,
+                            cuisine=cuisine, veg_only=veg_only, min_rating=min_rating,
+                            max_spice=max_spice, min_spice=min_spice)
 
 @mcp.tool()
 def get_menu(ctx: Context, restaurant_id: str) -> list[Dish]:
@@ -86,6 +92,15 @@ class Profile(BaseModel):
     city: str
     budget: float = 500
 
+class SignupRequest(BaseModel):
+    email: str
+    password: str
+    profile: Profile
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
 mcp_app = mcp.streamable_http_app()
 
 @contextlib.asynccontextmanager
@@ -95,6 +110,35 @@ async def lifespan(_):
         yield
 
 app = FastAPI(lifespan=lifespan)
+
+@app.post("/api/signup")
+def signup(body: SignupRequest):
+    try:
+        token = core.signup(body.email, body.password, body.profile.model_dump())
+    except core.Refused as e:
+        code = 409 if "already exists" in str(e).lower() else 400
+        raise HTTPException(status_code=code, detail=str(e))
+    return {"token": token}
+
+@app.post("/api/login")
+def login(body: LoginRequest):
+    try:
+        token = core.login(body.email, body.password)
+    except core.Refused as e:
+        raise HTTPException(status_code=401, detail=str(e))
+    return {"token": token}
+
+@app.get("/api/me")
+def me(authorization: str = Header(default="")):
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing Bearer token")
+    token = authorization.removeprefix("Bearer ").strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="Missing Bearer token")
+    try:
+        return core.profile(core.hashed(token))
+    except core.Refused as e:
+        raise HTTPException(status_code=401, detail=str(e))
 
 @app.post("/api/eval/token")
 def eval_token(p: Profile):
