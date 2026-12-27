@@ -1,10 +1,14 @@
 """pip install "mcp>=1.10,<2" fastapi uvicorn ; uvicorn server:app --port 8000"""
 import contextlib
+import json
+from pathlib import Path
 from typing import Literal
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse, StreamingResponse
 from mcp.server.fastmcp import Context, FastMCP
 from pydantic import BaseModel, Field
 import core
+import agent
 
 class Dish(BaseModel):
     dish_id: str
@@ -140,8 +144,39 @@ def me(authorization: str = Header(default="")):
     except core.Refused as e:
         raise HTTPException(status_code=401, detail=str(e))
 
+class ChatRequest(BaseModel):
+    session_id: str
+    message: str
+
 @app.post("/api/eval/token")
 def eval_token(p: Profile):
     return {"token": core.create_user(p.model_dump())}
+
+@app.post("/api/chat")
+def chat(body: ChatRequest, authorization: str = Header(default="")):
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing Bearer token")
+    token = authorization.removeprefix("Bearer ").strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="Missing Bearer token")
+    u = core.hashed(token)
+    try:
+        core.profile(u)
+    except core.Refused as e:
+        raise HTTPException(status_code=401, detail=str(e))
+
+    def events():
+        for event, payload in agent.run_chat(u, body.session_id, body.message):
+            yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+@app.get("/")
+def index():
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 app.mount("/", mcp_app)  # serves /mcp
