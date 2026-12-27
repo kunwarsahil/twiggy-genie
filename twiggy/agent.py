@@ -27,7 +27,15 @@ TOOLS = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "query": {"type": "string", "default": ""},
+                    "query": {
+                        "type": "string",
+                        "default": "",
+                        "description": (
+                            "Case-insensitive substring matched only against the dish name. "
+                            "For spicy food use min_spice (for example 3) and leave query empty; "
+                            "never put words like \"spicy\" or \"nice\" in query."
+                        ),
+                    },
                     "max_price": {"type": "number"},
                     "max_eta": {"type": "integer"},
                     "cuisine": {"type": "string"},
@@ -330,6 +338,23 @@ def _stream_completion(client, model: str, messages: list[dict]):
     return "".join(content_parts), tool_calls
 
 
+def _format_cart_summary(c: dict) -> str:
+    items = c.get("items") or []
+    total = float(c.get("total", 0))
+    fmt = lambda v: str(int(v)) if v.is_integer() else f"{v:.2f}"
+    lines = ["Your cart:"]
+    for item in items:
+        qty = item["quantity"]
+        name = item["name"]
+        rest = item.get("restaurant")
+        rest_part = f" from {rest}" if rest else ""
+        line_total = float(item["price"]) * qty
+        lines.append(f"{qty}x {name}{rest_part} - ₹{fmt(line_total)}")
+    lines.append(f"Total: ₹{fmt(total)}")
+    lines.append("Reply yes to place the order.")
+    return "\n".join(lines)
+
+
 def _friendly_llm_error(exc: Exception) -> str:
     """Return a short user-safe message for any LLM failure without leaking secrets or raw errors."""
     status_code = getattr(exc, "status_code", None)
@@ -412,7 +437,10 @@ def run_chat(user: str, session_id: str, message: str, client=None, model: str |
             })
 
     if hit_limit:
-        msg = "I reached the maximum tool step limit (8). Please try again or narrow down your request."
+        if state["preview_turn"] == state["turn"]:
+            msg = _format_cart_summary(core.cart(user))
+        else:
+            msg = "I reached the maximum tool step limit (8). Please try again or narrow down your request."
         state["messages"].append({"role": "assistant", "content": msg})
         yield ("token", {"text": msg})
 

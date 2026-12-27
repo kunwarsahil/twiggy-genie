@@ -230,6 +230,26 @@ def test_tool_loop_limited_to_8():
     calls = [d for e, d in ev if e == "tool_call"]
     assert len(calls) == 8
     assert ev[-1][0] == "done"
+    reply = "".join(d["text"] for e, d in ev if e == "token")
+    assert "maximum tool step limit" in reply
+
+
+def test_step_limit_after_preview_returns_cart_summary():
+    u = _user()
+    core.add_to_cart(u, "D1", 2)  # ₹600
+    script = [_chunks_for(tool_calls=[("preview_order", {})])]
+    script += [_chunks_for(tool_calls=[("view_cart", {})]) for _ in range(10)]
+    ev = _collect(u, "s6_preview", "order 2 plain dosa", FakeLLM(script))
+    calls = [d for e, d in ev if e == "tool_call"]
+    assert len(calls) == 8
+    assert ev[-1][0] == "done"
+    reply = "".join(d["text"] for e, d in ev if e == "token")
+    assert "maximum tool step limit" not in reply
+    assert "Plain Dosa" in reply
+    assert "2x" in reply
+    assert "600" in reply
+    assert reply.endswith("Reply yes to place the order.")
+    assert core.db.execute("SELECT COUNT(*) FROM orders").fetchone()[0] == 0
 
 
 def test_preserves_extra_content_thought_signature():
